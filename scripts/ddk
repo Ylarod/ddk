@@ -378,7 +378,7 @@ parse_args() {
 # ============================================================================
 
 # List available local DDK targets by checking directory existence
-# Reads matrix from mapping.json and verifies:
+# Reads matrix and aliases from mapping.json and verifies:
 #   - $DDK_ROOT/src/<android-version> exists
 #   - $DDK_ROOT/clang/<clang-version> exists
 # Displays:
@@ -397,17 +397,18 @@ local_list() {
   echo "Available local DDK targets:"
   echo "----------------------------"
 
-  # Parse matrix from mapping.json
-  local matrix_count
-  matrix_count=$(jq '.matrix | length' "$DDK_MAPPING_JSON")
+  # Include published aliases without adding them to the build matrix.
+  local targets matrix_count
+  targets=$(jq '.matrix + (.aliases // [])' "$DDK_MAPPING_JSON")
+  matrix_count=$(jq 'length' <<< "$targets")
 
   local available_count=0
   local incomplete_count=0
 
   for ((i=0; i<matrix_count; i++)); do
     local android clang
-    android=$(jq -r ".matrix[$i].android" "$DDK_MAPPING_JSON")
-    clang=$(jq -r ".matrix[$i].clang" "$DDK_MAPPING_JSON")
+    android=$(jq -r ".[$i].android" <<< "$targets")
+    clang=$(jq -r ".[$i].clang" <<< "$targets")
 
     # Check if required directories exist
     local src_dir="$DDK_ROOT/src/$android"
@@ -464,7 +465,8 @@ get_clang_for_target() {
 
   # Find clang version for the target
   local clang
-  clang=$(jq -r ".matrix[] | select(.android == \"$target\") | .clang" "$DDK_MAPPING_JSON")
+  clang=$(jq -r --arg target "$target" \
+    '(.matrix + (.aliases // []))[] | select(.android == $target) | .clang' "$DDK_MAPPING_JSON")
 
   if [[ -z "$clang" || "$clang" == "null" ]]; then
     echo "Error: No clang version found for target '$target'" >&2
@@ -482,7 +484,8 @@ get_rust_for_target() {
   fi
 
   local rust
-  rust=$(jq -r ".matrix[] | select(.android == \"$target\") | .rust // empty" "$DDK_MAPPING_JSON")
+  rust=$(jq -r --arg target "$target" \
+    '(.matrix + (.aliases // []))[] | select(.android == $target) | .rust // empty' "$DDK_MAPPING_JSON")
 
   echo "$rust"
 }
@@ -838,10 +841,11 @@ cmd_list_all() {
 
   # Check if jq is available
   if command -v jq &> /dev/null; then
-    jq -r '.android[] | .name' "$DDK_MAPPING_JSON" | sed 's/^/  /'
+    jq -r '.android[].name, .aliases[]?.android' "$DDK_MAPPING_JSON" | sed 's/^/  /'
   else
     # Fallback: simple grep-based parsing if jq is not available
-    grep -o '"name": "[^"]*"' "$DDK_MAPPING_JSON" | cut -d'"' -f4 | sed 's/^/  /'
+    grep -oE '"(name|android)": "[^"]*"' "$DDK_MAPPING_JSON" | \
+      cut -d'"' -f4 | awk '!seen[$0]++' | sed 's/^/  /'
   fi
 }
 

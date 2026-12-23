@@ -31,6 +31,28 @@ Kernel module development template:
 > [!NOTE]
 > Host mode extracts the kernel source and Clang toolchain directly into `/opt/ddk`, requiring no Docker or container environment. It is the preferred development approach for Linux users.
 
+### Android 17 KMI versions
+
+Published images provide these KMI aliases, which are also shown by `ddk list-all`:
+
+| Target / image tag | Kernel | Clang | Rust |
+|---|---|---|---|
+| `android17-6.18-kg5` | 6.18.32, KMI generation 5 | `clang-r584948c` | `rust-1.91.1.p3` |
+| `android17-6.18-kg6` | 6.18.65, KMI generation 6 | `clang-r596125` | `rust-1.91.1.p4` |
+
+The current `android17-6.18` target uses KG6. Aliases are listed under `aliases` in `mapping.json`, with `prebuilts_ref` pointing to the matching prebuilt repository snapshot. The `matrix` entries remain the input for building archives and images.
+
+Local mode looks for `/opt/ddk/src/<target>` and `/opt/ddk/kdir/<target>` and selects the toolchain shown above. After checking that the default source's `build.config.constants` has `KMI_GENERATION=6` and kdir comes from the same snapshot, KG6 can share the installed default version:
+
+```bash
+ln -s android17-6.18 /opt/ddk/src/android17-6.18-kg6
+ln -s android17-6.18 /opt/ddk/kdir/android17-6.18-kg6
+```
+
+KG5 needs a separate installation of `src/src.android17-6.18.tar.zst` and `kdir/kdir.android17-6.18.tar.zst` from its `prebuilts_ref` snapshot under `android17-6.18-kg5`. Update source and output paths in kdir, including `Makefile`, `.cmd` files, and the `source` link. Do not link KG5 to KG6 directories: their KMIs differ.
+
+`host/install.sh` only extracts archives from the current prebuilt checkout; it does not install historical snapshots or create aliases. After preparing the directories, copy the latest `mapping.json` to `~/.ddk/mapping.json` to use commands such as `ddk shell android17-6.18-kg5` and `ddk build android17-6.18-kg6`.
+
 ### Prerequisites
 
 - `git-lfs` (required to pull large files from the submodule — **must be installed and initialized before cloning**)

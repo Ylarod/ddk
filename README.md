@@ -31,6 +31,28 @@ submodule 下的 prebuilts tarball 文件很大，非必要不要 clone submodul
 > [!NOTE]
 > Host 模式将内核源码和 Clang 工具链直接解压到 `/opt/ddk` 目录，无需 Docker 或容器环境，是 Linux 用户的首选开发方式。
 
+### Android 17 KMI 版本
+
+已发布的镜像提供以下 KMI 别名，`ddk list-all` 会同时列出它们：
+
+| target / 镜像标签 | 内核 | Clang | Rust |
+|---|---|---|---|
+| `android17-6.18-kg5` | 6.18.32，KMI generation 5 | `clang-r584948c` | `rust-1.91.1.p3` |
+| `android17-6.18-kg6` | 6.18.65，KMI generation 6 | `clang-r596125` | `rust-1.91.1.p4` |
+
+当前 `android17-6.18` 对应 KG6。别名记录在 `mapping.json` 的 `aliases` 中，`prebuilts_ref` 标明对应的预编译仓库快照；`matrix` 继续用于构建现有的归档和镜像。
+
+local 模式按别名查找 `/opt/ddk/src/<target>` 和 `/opt/ddk/kdir/<target>`，并使用表中的工具链。确认默认源码的 `build.config.constants` 中 `KMI_GENERATION=6`，且 kdir 来自同一快照后，KG6 可以复用已安装的默认版本：
+
+```bash
+ln -s android17-6.18 /opt/ddk/src/android17-6.18-kg6
+ln -s android17-6.18 /opt/ddk/kdir/android17-6.18-kg6
+```
+
+KG5 需要从 `prebuilts_ref` 快照中的 `src/src.android17-6.18.tar.zst` 和 `kdir/kdir.android17-6.18.tar.zst` 单独安装源码和 kdir 到 `android17-6.18-kg5` 目录，并调整 kdir 中指向源码和输出目录的路径（包括 `Makefile`、`.cmd` 文件和 `source` 链接）。不能将 KG5 链接到 KG6 的目录，两者的 KMI 不同。
+
+`host/install.sh` 只安装当前预编译仓库中的归档，不会自动安装历史快照或创建别名。准备好目录后，复制最新的 `mapping.json` 到 `~/.ddk/mapping.json`，即可使用 `ddk shell android17-6.18-kg5` 或 `ddk build android17-6.18-kg6`。
+
 ### 前置依赖
 
 - `git-lfs`（用于拉取 submodule 中的大文件，**必须在克隆前安装并初始化**）
