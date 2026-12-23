@@ -119,17 +119,18 @@ configure_clangd() {
   echo "Mapping: $DDK_MAPPING_JSON"
   echo ""
 
-  # Parse matrix from mapping.json
-  local matrix_count
-  matrix_count=$(jq '.matrix | length' "$DDK_MAPPING_JSON")
+  # Include published aliases without adding them to the build matrix.
+  local targets matrix_count
+  targets=$(jq '.matrix + (.aliases // [])' "$DDK_MAPPING_JSON")
+  matrix_count=$(jq 'length' <<< "$targets")
 
   local configured_count=0
   local skipped_count=0
 
   for ((i=0; i<matrix_count; i++)); do
     local android clang
-    android=$(jq -r ".matrix[$i].android" "$DDK_MAPPING_JSON")
-    clang=$(jq -r ".matrix[$i].clang" "$DDK_MAPPING_JSON")
+    android=$(jq -r ".[$i].android" <<< "$targets")
+    clang=$(jq -r ".[$i].clang" <<< "$targets")
 
     echo "Processing: $android -> $clang"
 

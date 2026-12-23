@@ -44,6 +44,22 @@
     { "name": "android16-6.12", "branch": "android16-6.12-lts" },
     { "name": "android17-6.18", "branch": "android17-6.18-lts" }
   ],
+  "aliases": [
+    {
+      "android": "android17-6.18-kg5",
+      "clang": "clang-r584948c",
+      "rust": "rust-1.91.1.p3",
+      "kmi_generation": 5,
+      "prebuilts_ref": "8b6e66bd195c779fb8665315249f146206dae496"
+    },
+    {
+      "android": "android17-6.18-kg6",
+      "clang": "clang-r596125",
+      "rust": "rust-1.91.1.p4",
+      "kmi_generation": 6,
+      "prebuilts_ref": "1aaffa8198f7ff3797686583bdc08f7919ee9e91"
+    }
+  ],
   "matrix": [
     { "android": "android12-5.10", "clang": "clang-r416183b", "rust": null },
     { "android": "android13-5.10", "clang": "clang-r450784e", "rust": null },
